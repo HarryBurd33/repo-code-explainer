@@ -202,6 +202,27 @@ class VerifierTests(unittest.TestCase):
         with self.assertRaises(verify.Invalid):
             verify.check_source(snap)
 
+    def test_check_source_cli_returns_json_for_non_object_snapshot(self):
+        snap = self.output / 'bad.json'
+        snap.write_text('[]', encoding='utf-8')
+        proc = subprocess.run([sys.executable, str(SCRIPT), 'check-source', '--snapshot', str(snap)],
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)['status'], 'fail')
+        self.assertEqual(proc.stderr, '')
+
+    def test_check_source_rejects_root_replaced_by_ancestor_symlink(self):
+        folder = self.source / 'project' / 'src'
+        folder.mkdir(parents=True)
+        (folder / 'original.py').write_bytes(b'x = 1\n')
+        snap = self.output / 'before.json'
+        verify.snapshot(folder, snap)
+        moved = self.root / 'moved'
+        folder.parent.rename(moved)
+        folder.parent.symlink_to(moved, target_is_directory=True)
+        with self.assertRaisesRegex(verify.Invalid, 'without symlink traversal'):
+            verify.check_source(snap)
+
     def test_snapshot_excludes_only_declared_directories(self):
         (self.source / '.git').mkdir()
         (self.source / '.git' / 'ignored').write_bytes(b'git data')

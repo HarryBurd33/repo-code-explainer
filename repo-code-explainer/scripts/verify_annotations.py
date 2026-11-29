@@ -117,16 +117,18 @@ def snapshot(source, output, paths=None):
 
 def check_source(snapshot_path):
     data = json.loads(checked_file(snapshot_path).read_text(encoding='utf-8'))
-    if (data.get('schema_version') != 1 or not isinstance(data.get('files'), dict)
+    if (not isinstance(data, dict)
+            or type(data.get('schema_version')) is not int or data['schema_version'] != 1
+            or not isinstance(data.get('files'), dict)
             or not isinstance(data.get('root'), str)
             or not isinstance(data.get('full_inventory'), bool)
             or not all(isinstance(k, str) and isinstance(v, str) and re.fullmatch(r'[0-9a-f]{64}', v)
                        for k, v in data['files'].items())):
         raise Invalid('Unsupported or malformed snapshot schema')
     root = Path(data['root'])
-    if root.is_symlink() or not root.is_dir():
-        raise Invalid('Snapshot source root unavailable or linked')
-    root = root.resolve()
+    if (not root.is_absolute() or '..' in root.parts or not root.is_dir()
+            or any(entry.is_symlink() for entry in [root] + list(root.parents))):
+        raise Invalid('Snapshot source root must be an available absolute directory without symlink traversal')
     changed = []
     for rel, expected in data['files'].items():
         try:

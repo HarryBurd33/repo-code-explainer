@@ -57,7 +57,7 @@ You receive annotated files, a guide with reading order and uncertainties, a cov
 
 ## What has been checked
 
-The bundled Python verifier checks source hashes/inventory, insertion-only changes, native comment lines, and—for Python—non-comment tokens, normalized AST/type comments and compilation without execution. It has 31 adversarial unit tests. Public fixture tests cover the two detail levels, both package forms, mixed Python/JavaScript behavior, unchanged strict JSON, and MATLAB continuation placement. [Examples](examples/README.md) contain actual model-produced annotated copies.
+The bundled Python verifier checks source hashes/inventory, insertion-only changes, native comment lines, and—for Python—non-comment tokens, normalized AST/type comments and compilation without execution. Adversarial unit tests cover malformed snapshots and unsafe paths. Public fixture tests cover the two detail levels, both package forms, mixed Python/JavaScript behavior, unchanged strict JSON, and MATLAB continuation placement. [Examples](examples/README.md) contain actual model-produced annotated copies.
 
 Strict JSON has no native comments, so it is preserved unchanged with a companion explanation. MATLAB mode provides conservative insertion checks and explicitly leaves native syntax/runtime validation unverified when MATLAB is unavailable. Other languages use available native tools or disclosed manual checks; universal support is not promised. Passing tests and matching Python structure cannot prove equivalence for source-inspecting or line-number-sensitive code. The agent authors explanations; this is not an automatic annotation executable.
 

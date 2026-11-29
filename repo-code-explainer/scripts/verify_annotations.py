@@ -60,7 +60,11 @@ def source_file(root, relative):
 
 def inventory(root):
     paths = []
-    for folder, dirs, files in os.walk(root, followlinks=False):
+
+    def unreadable(error):
+        raise error
+
+    for folder, dirs, files in os.walk(root, followlinks=False, onerror=unreadable):
         # Do not follow links, even if they point back into the source tree.
         dirs[:] = sorted(d for d in dirs if d not in EXCLUDED)
         for name in dirs:

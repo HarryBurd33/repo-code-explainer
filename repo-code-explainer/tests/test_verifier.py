@@ -6,6 +6,7 @@ import sys
 import tempfile
 import tokenize
 import unittest
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'verify_annotations.py'
 spec = importlib.util.spec_from_file_location('verify_annotations', SCRIPT)
@@ -150,6 +151,31 @@ class VerifierTests(unittest.TestCase):
         self.assertEqual(result['status'], 'fail')
         self.assertEqual(result['added'], ['two.py'])
         self.assertEqual(result['changed_or_missing'], ['one.py'])
+
+    def test_full_inventory_fails_if_an_included_directory_cannot_be_listed(self):
+        (self.source / 'readable.py').write_bytes(b'x = 1\n')
+        blocked = self.source / 'blocked'
+        blocked.mkdir()
+        (blocked / 'unlisted.py').write_bytes(b'x = 2\n')
+        existing_snapshot = self.output / 'before.json'
+        verify.snapshot(self.source, existing_snapshot)
+        full_snapshot = self.output / 'full.json'
+        scoped_snapshot = self.output / 'scoped.json'
+        scandir = verify.os.scandir
+
+        def scan(path):
+            if Path(path) == blocked:
+                raise PermissionError('synthetic directory listing failure')
+            return scandir(path)
+
+        with patch.object(verify.os, 'scandir', side_effect=scan):
+            with self.assertRaisesRegex(PermissionError, 'directory listing failure'):
+                verify.snapshot(self.source, full_snapshot)
+            with self.assertRaisesRegex(PermissionError, 'directory listing failure'):
+                verify.check_source(existing_snapshot)
+            verify.snapshot(self.source, scoped_snapshot, ['readable.py'])
+            self.assertEqual(verify.check_source(scoped_snapshot)['status'], 'pass')
+        self.assertFalse(full_snapshot.exists())
 
     def test_selected_snapshot_scope(self):
         (self.source / 'one.py').write_bytes(b'x = 1\n')
